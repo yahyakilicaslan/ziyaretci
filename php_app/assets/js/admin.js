@@ -17,6 +17,20 @@ function tickClock() {
 }
 setInterval(tickClock, 1000); tickClock();
 
+// ----------- Fullscreen -----------
+const fsBtn = document.getElementById('fsBtn');
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen || function(){}).call(document.documentElement);
+  } else {
+    (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document);
+  }
+}
+if (fsBtn) fsBtn.addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', () => {
+  if (fsBtn) fsBtn.classList.toggle('is-fs', !!document.fullscreenElement);
+});
+
 // ----------- Side menu -----------
 const sideMenu = document.getElementById('sideMenu');
 const trigger = document.getElementById('menuTrigger');

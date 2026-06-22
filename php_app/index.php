@@ -66,12 +66,15 @@ $footer_text = get_setting('footer_text', 'EDIM Evo Smart Geçiş Kontrol Sistem
     <h1 class="top-bar__title" id="siteTitle"><?= htmlspecialchars($site_title) ?></h1>
   </div>
   <div class="top-bar__right">
-    <div class="clock" id="clock">--:--:--</div>
-    <div class="date" id="date">--</div>
+    <button class="fs-btn" id="fsBtn" data-testid="fullscreen-btn" title="Tam ekran (F11)">
+      <i class="fa-solid fa-expand"></i>
+    </button>
+    <div class="top-bar__time">
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="date" id="date">--</div>
+    </div>
   </div>
 </header>
-
-<!-- ANA İÇERİK: SOL kamera | SAĞ log -->
 <main class="stage">
   <!-- SOL: Webcam -->
   <section class="cam-panel">

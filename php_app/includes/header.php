@@ -50,7 +50,10 @@ $page = basename($_SERVER['PHP_SELF'], '.php');
     <h1 class="top-bar__title"><?= htmlspecialchars($site_title) ?></h1>
   </div>
   <div class="top-bar__right">
-    <div class="clock" id="clock">--:--:--</div>
-    <div class="date" id="date">--</div>
+    <button class="fs-btn" id="fsBtn" title="Tam ekran"><i class="fa-solid fa-expand"></i></button>
+    <div class="top-bar__time">
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="date" id="date">--</div>
+    </div>
   </div>
 </header>

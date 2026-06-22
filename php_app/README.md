@@ -1,98 +1,138 @@
-# EVO SMART — Geçiş Kontrol Sistemi
+# EVO SMART — Geçiş Kontrol Sistemi (PHP / XAMPP)
 
-Modern, TV-ekran dostu, kart okuyuculu PHP+MySQL+Python geçiş kontrol sistemi.
+Modern, TV-ekran dostu, MIFARE kart okuyuculu, webcam destekli **PHP + MySQL + Python** geçiş kontrol sistemi.
 
-## Özellikler
+## ⚡ HIZLI KURULUM (3 adım)
 
-- **Webcam destekli kiosk ekranı** — Sol canlı kamera, sağ son geçiş kayıtları
-- **MIFARE kart okuyucu** — Python servisi seri porttan ASCII kart UID'sini okur
-- **Otomatik foto + log** — Kart okundukça anlık webcam fotoğrafı çekilir ve kaydedilir
-- **Büyük modal** — İzinli kişi için yeşil "Hoşgeldiniz" (foto + ad SOYAD.....), izinsiz için kırmızı "Kayıt Yok" uyarısı
-- **Hızlı arama** — İsim/soyisim/kart no ile anında arama
-- **Tam CRUD** — Tüm veritabanı tabloları üzerinde listele/ekle/düzenle/sil (yöneticilik şifresi ile)
-- **Esnek ayarlar** — Site başlığı, footer, foto klasörleri, seri port, baud, modal süreleri, admin şifresi
-- **Bakım butonu** — 30+ gün eski logları ve fotoğraflarını tek tıkla temizler
-- **Kontrol odası temalı modern UI** — Bricolage Grotesque + JetBrains Mono, koyu lacivert/zümrüt aksanlı
+### 1) Web uygulamasını XAMPP'e at
+`php_app/` klasörünün **içindeki tüm dosyaları** XAMPP'in `htdocs/gecis_kontrol/` klasörüne kopyalayın.
 
-## Kurulum
-
-### 1) XAMPP üzerine kopyala
+Sonuç şöyle olmalı:
 ```
-htdocs/
-└── gecis_kontrol/        ← bu klasörü oraya kopyalayın
+C:\xampp\htdocs\gecis_kontrol\
     ├── index.php
+    ├── setup.php       ← kurulum sihirbazı
     ├── records.php
     ├── search.php
     ├── settings.php
-    ├── api/
-    ├── assets/
-    ├── config/
-    ├── includes/
-    ├── uploads/
-    ├── python_service/
-    └── install.sql
+    ├── api\
+    ├── assets\
+    ├── config\
+    ├── includes\
+    ├── uploads\
+    └── python_service\
 ```
 
-### 2) Veritabanı
-1. XAMPP'te Apache + MySQL'i başlatın.
-2. `http://localhost/phpmyadmin` adresinde `mifare` veritabanını oluşturun (`utf8mb4_general_ci`).
-3. Önce orijinal **mifare.sql** dosyasını içe aktarın (sizin yedek).
-4. Sonra **install.sql** dosyasını içe aktarın (yeni log, settings, queue tabloları + varsayılan ayarlar).
+### 2) Tarayıcıdan kurulumu başlat
+1. XAMPP Control Panel'i aç → **Apache** ve **MySQL**'i **Start** et.
+2. Tarayıcıyı aç → `http://localhost/gecis_kontrol/` adresine git.
+3. **Otomatik olarak kurulum sihirbazına yönlendirileceksin.**
+4. Veritabanı bilgilerini gir:
+   - **Host:** `127.0.0.1` (yerel XAMPP) **veya** diğer PC'nin IP'si (örn. `192.168.1.50`)
+   - **Port:** `3306`
+   - **Kullanıcı:** `root`
+   - **Şifre:** boş (XAMPP varsayılan)
+   - **Veritabanı adı:** `mifare`
+5. **"Bağlantıyı Test Et"** ile test edebilirsin → ardından **"Kur ve Başlat"**.
+6. Sihirbaz otomatik olarak:
+   - Veritabanına bağlanır (yoksa oluşturur)
+   - Gerekli 3 sistem tablosunu kurar (`db_app_settings`, `db_giris_log`, `db_pending_cards`)
+   - Varsayılan ayarları ekler
+   - `config/db.local.php` dosyasını yazar
+   - Seni ana ekrana yönlendirir
 
-### 3) DB bağlantısı (config/db.php)
-XAMPP varsayılan ayarları zaten yapılı: `root / boş şifre`. Farklı ise `config/db.php` içinde değiştirin.
+> 💡 **Mevcut `mifare.sql` dosyanız** varsa, **sihirbazdan ÖNCE** veya **SONRA** `phpMyAdmin`'den (`http://localhost/phpmyadmin`) içe aktarın. Sihirbaz boş bir DB üzerinde de çalışır ama kart sorgulama için kişi tablolarınız (`db_musteriler`, `db_kisiler`) gereklidir.
 
-### 4) İlk açılış
-- `http://localhost/gecis_kontrol/` adresine gidin.
-- Tarayıcı (Chrome/Edge) kamera izni isteyecektir → İzin verin.
-- Sol üst menü ikonundan **Ayarlar**'a girip site başlığı / footer / seri port / şifre belirleyin.
-- **Varsayılan yönetici şifresi**: `1234` — kesinlikle değiştirin!
+> 💡 **Uzak PC'deki MySQL kullanımı:** Diğer bilgisayardaki MySQL'in dış bağlantılara açık olduğundan ve **3306** portunun firewall'da serbest olduğundan emin olun. Sonra sihirbaza o PC'nin IP'sini girin — `config/db.local.php` o adresi kaydeder, sistem hep o uzak DB ile konuşur.
 
-### 5) Python kart okuyucu servisi
-```cmd
-cd htdocs\gecis_kontrol\python_service
-pip install -r requirements.txt
-python serial_reader.py
+### 3) Python kart okuyucu servisini kur
+`htdocs\gecis_kontrol\python_service\` klasörüne git, **`install.bat`**'a çift tıkla.
+
+`install.bat` otomatik olarak:
+- Bilgisayarda Python kontrol eder
+- Yoksa **Python 3.11**'i indirip kurar (PATH'e ekleyerek)
+- `pyserial` paketini yükler
+- İlk çalıştırma yapıp `config.ini` dosyasını oluşturur
+
+Kurulum bitince:
+1. `python_service\config.ini` dosyasını aç:
+   ```ini
+   [server]
+   url = http://localhost/gecis_kontrol
+
+   [serial]
+   port = COM3       ← kart okuyucunuzun portu
+   baud = 9600
+   ```
+2. **`start.bat`**'a çift tıkla → servis çalışmaya başlar, kart okudukça otomatik PHP'ye gönderir.
+
+> Windows başlangıçta otomatik çalıştırmak için `start.bat` kısayolunu **Başlangıç** klasörüne (`shell:startup`) atın.
+
+---
+
+## 🎯 Özellikler
+
+- **Kiosk ekranı** — Sol canlı kamera, sağ son geçişler (yeşil/kırmızı badge)
+- **Otomatik foto** — Kart okundukça anlık webcam fotoğrafı çekilir ve diske kaydedilir
+- **Büyük modal** — İzinli için: foto + **AD SOYAD** + **alan2 • alan3** + **HOŞGELDİNİZ** + saat; izinsiz için: kırmızı "KAYIT BULUNAMADI" + UID
+- **Tam ekran düğmesi** — Üst sağ köşede tek tıkla tam ekrana geçer / çıkar (F11 alternatifi)
+- **Gizli yan menü** — Geçiş / Kayıtlar / Hızlı Arama / Ayarlar (hamburger ikonu sol üstte)
+- **Tam CRUD** — Tüm veritabanı tabloları üzerinde listele/ekle/düzenle/sil (yöneticilik şifresi ile)
+- **Hızlı arama** — İsim, soyisim veya kart numarasından anında arama, fotoğraflı sonuç kartları
+- **Ayarlar** — Başlık, footer, foto klasörleri, COM port + baud, modal süreleri, **admin şifresi**
+- **Bakım** — 30+ gün eski logları + fotoğrafları tek tıkla sil
+- **Kontrol-odası teması** — Koyu lacivert + zümrüt aksanlı, Bricolage Grotesque + JetBrains Mono fontları
+
+## 🔐 Varsayılan Yönetici Şifresi
+**`1234`** — `Ayarlar → Yönetici Şifresi` bölümünden değiştirin. Bu şifre düzenleme / silme / ayar kaydetme / log temizleme işlemlerinde sorulur.
+
+## 🧪 Bilinen Test Kartları
+| Kart UID    | Kişi                      |
+|-------------|---------------------------|
+| `FACFF7E4`  | Mehmet KILIC              |
+| `15DBDFEB`  | HAYDAR MURAT YURDAKUL     |
+| `D6C2584A`  | HATICE YURDAKUL           |
+
+Servis çalışmadan da `index.php`'de **"Test Kartı Gönder"** ve **"Manuel Kart Gir"** düğmeleriyle test edebilirsiniz.
+
+## 🛠️ Sorun Giderme
+
+**Sorun:** Kurulum sihirbazından "Bağlantı hatası" alıyorum.
+- MySQL servisi XAMPP Control Panel'den **Start** edilmiş mi?
+- Uzak DB ise: 3306 portu o PC'de firewall'da açık mı? MySQL'in `bind-address` ayarı `0.0.0.0` mı?
+
+**Sorun:** Kamera açılmıyor.
+- Tarayıcı **localhost** veya **HTTPS** üzerinden çalışmalı. `http://localhost/gecis_kontrol/` doğru. IP üzerinden açtıysanız Chrome güvenlik nedeniyle reddeder.
+- Tarayıcı izinlerinden kamera erişimine izin verin.
+
+**Sorun:** Tablolar bulunamadı / boş.
+- phpMyAdmin'den `mifare.sql` (orijinal yedeğiniz) içe aktarılmış mı? `db_musteriler` tablosunun dolu olduğunu kontrol edin.
+
+**Sorun:** Python servisi seri portu açamıyor.
+- `config.ini`'deki `port` doğru mu? (Aygıt Yöneticisi → Bağlantı Noktaları (COM ve LPT))
+- Kart okuyucu sürücüsü kurulu mu (CH340, FTDI, vb.)?
+- Aynı portu başka bir program (PuTTY, Arduino IDE) kullanıyor olabilir → kapatın.
+
+## 📂 Dosyalar
 ```
-- İlk çalıştırmada `config.ini` oluşturulur ve mevcut COM portları listelenir.
-- `config.ini` içinde `port = COMx` ve `baud` ayarlayın.
-- Servisi tekrar çalıştırın: kart okundukça PHP'ye otomatik POST edilir.
-- Sistemi Windows'ta açılışta otomatik başlatmak için `NSSM` veya `Görev Zamanlayıcı` kullanılabilir.
-
-### 6) Test
-- Kiosk ekranında **"Test Kartı Gönder"** veya **"Manuel Kart Gir"** butonlarıyla servis olmadan test yapabilirsiniz.
-- Bilinen test UID: `FACFF7E4` (db'de Mehmet KILIC kayıtlı).
-
-## Sayfalar
-
-| URL                 | İçerik |
-|---------------------|--------|
-| `/index.php`        | Kiosk ekranı (webcam + canlı log) |
-| `/records.php`      | Tüm tablo CRUD'u (db_musteriler, db_kisiler, db_alan_*, db_gruplar, vb.) |
-| `/search.php`       | Hızlı isim/kart arama |
-| `/settings.php`     | Sistem ayarları + 30+ gün log temizleme |
-
-## API Endpoint'leri (api/)
-
-- `serial_push.php` — Python servisi kart UID'sini buraya POST eder
-- `poll_card.php` — Frontend bekleyen kart için polling yapar
-- `process_entry.php` — Kart + webcam fotoğrafı işler, db_giris_log'a kaydeder
-- `recent_logs.php` — Son N giriş kaydını döner
-- `records_list.php` / `records_save.php` / `records_delete.php` — CRUD
-- `search.php` — Hızlı arama (kAdi, kSoyadi, kSonEkKart)
-- `settings_get.php` / `settings_save.php` — Ayarlar
-- `auth_check.php` — Şifre doğrulama
-- `cleanup_logs.php` — Eski log temizleme
-- `test_card.php` — Manuel test kartı gönderme
-
-## Notlar
-
-- Veritabanı başka bir PC'de çalışıyor olsa bile çalışır — yalnızca `config/db.php` içindeki `DB_HOST` ve credential'ları o sunucuya işaret edecek şekilde ayarlayın.
-- Python servisi de farklı PC'de olabilir; `python_service/config.ini` içindeki `server.url` PHP sunucusunu gösterecek şekilde değiştirin.
-- Eski SQL'deki Windows yolları (`E:\Kisiler2\`) artık göreceli web yolları (`uploads/...`) ile değiştirildi — sürücü değişikliği etkilenmez.
-- Tarayıcı **HTTPS** veya **localhost** gereksinimi: getUserMedia (webcam) yalnızca güvenli bağlamda çalışır. XAMPP localhost'ta sorunsuz.
-
-## Klasör İzinleri (Linux/Mac için)
-```bash
-chmod -R 777 uploads/
+gecis_kontrol/
+├── setup.php              ← Kurulum sihirbazı (otomatik açılır)
+├── index.php              ← Kiosk ekranı
+├── records.php            ← Kayıt yönetimi (tüm tablolar CRUD)
+├── search.php             ← Hızlı arama
+├── settings.php           ← Ayarlar paneli
+├── config/
+│   ├── db.php             ← DB bağlantı bootstrap
+│   └── db.local.php       ← Sihirbaz tarafından yazılır (kullanıcı bilgileri)
+├── api/                   ← Tüm REST endpoint'leri
+├── assets/css|js/         ← Frontend
+├── includes/              ← header/footer/helpers
+├── uploads/log/           ← Otomatik çekilen giriş fotoları
+├── uploads/kisiler/       ← Kişi fotoları
+└── python_service/
+    ├── install.bat        ← TEK TIKLAMA KURULUM (Windows)
+    ├── start.bat          ← Servisi başlat
+    ├── serial_reader.py   ← Seri port okuyucu
+    ├── config.ini         ← (ilk çalıştırmada oluşur)
+    └── requirements.txt
 ```

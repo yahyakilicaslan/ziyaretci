@@ -22,6 +22,20 @@ function tickClock() {
 }
 setInterval(tickClock, 1000); tickClock();
 
+// ----------- Fullscreen -----------
+const fsBtn = document.getElementById('fsBtn');
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen || function(){}).call(document.documentElement);
+  } else {
+    (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document);
+  }
+}
+if (fsBtn) fsBtn.addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', () => {
+  if (fsBtn) fsBtn.classList.toggle('is-fs', !!document.fullscreenElement);
+});
+
 // ----------- Side menu -----------
 const sideMenu = document.getElementById('sideMenu');
 const trigger = document.getElementById('menuTrigger');
@@ -137,17 +151,13 @@ async function pollLoop() {
 pollLoop();
 
 // ----------- Welcome modal -----------
-function initials(name, surname) {
-  const a = (name || '').trim().split(/\s+/)[0] || '';
-  const b = (surname || '').trim().split(/\s+/)[0] || '';
-  if (!a && !b) return '—';
-  // İsim tam, soyisim baş harf .....
-  return `${a.toUpperCase()} ${b ? b[0].toUpperCase() + '.....' : ''}`.trim();
-}
 function showWelcome(j) {
   const m = j.musteri;
-  document.getElementById('welcomeName').textContent = initials(m.ad, m.soyad);
-  document.getElementById('welcomeArea').textContent = [m.alan1, m.alan2, m.alan3].filter(x => x && x !== '0').join(' • ') || '—';
+  const fullName = ((m.ad || '') + ' ' + (m.soyad || '')).trim().toUpperCase() || '—';
+  document.getElementById('welcomeName').textContent = fullName;
+  // kalan2 + kalan3
+  const area = [m.alan2, m.alan3].filter(x => x && String(x).trim() !== '' && String(x).trim() !== '0').join(' • ') || '—';
+  document.getElementById('welcomeArea').textContent = area;
   document.getElementById('welcomeTime').textContent = j.giris;
 
   const img = document.getElementById('welcomePhoto');
@@ -192,8 +202,8 @@ function renderLogs(logs) {
   }
   list.innerHTML = logs.map(l => {
     const cls = l.durum === 'izinli' ? 'is-ok' : 'is-bad';
-    const ad = l.kAdi || '—';
-    const soy = l.kSoyadi ? l.kSoyadi[0].toUpperCase() + '.....' : '';
+    const ad = l.kAdi || '';
+    const soy = l.kSoyadi || '';
     const photoHtml = l.foto
       ? `<img src="${escapeHtml(l.foto)}" alt="">`
       : `<i class="fa-solid fa-user"></i>`;
