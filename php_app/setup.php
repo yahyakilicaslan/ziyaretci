@@ -197,7 +197,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php endif; ?>
 
     <?php if ($success): ?>
-      <script>setTimeout(() => location.href = 'index.php', 2200);</script>
+      <script>setTimeout(() => location.href = 'index.php', 3500);</script>
+      <div style="background: rgba(255,176,32,0.10); border: 1px solid rgba(255,176,32,0.4); border-radius: 12px; padding: 16px 18px; margin: 14px 0; color: #ffe5b3;">
+        <i class="fa-solid fa-key"></i>
+        <b>Varsayılan yönetici şifresi: <span class="mono" style="color:var(--accent);font-size:18px;">1234</span></b><br>
+        <span style="font-size:13px; opacity:.85;">Bu şifre düzenle/sil/ayar kaydet işlemlerinde sorulur. <b>Ayarlar → Yönetici Şifresi</b> bölümünden değiştirin.</span>
+      </div>
       <div style="text-align: center; padding: 20px;">
         <a href="index.php" class="btn btn--primary"><i class="fa-solid fa-arrow-right"></i> Ana Ekrana Git</a>
       </div>

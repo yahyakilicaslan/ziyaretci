@@ -1,8 +1,8 @@
 @echo off
 REM ================================================================
 REM  EVO SMART - Serial Card Reader Service Installer (Windows)
-REM  No Turkish characters - safe for any CMD code page
 REM ================================================================
+setlocal enabledelayedexpansion
 chcp 65001 >nul 2>&1
 title EVO SMART - Setup
 color 0B

@@ -57,22 +57,84 @@ const camStatus = document.getElementById('camStatus');
 const camLed = document.getElementById('camLed');
 
 async function startWebcam() {
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
-      audio: false
-    });
-    video.srcObject = stream;
-    await video.play();
-    document.getElementById('camResolution').textContent = `${video.videoWidth}×${video.videoHeight}`;
-    camStatus.textContent = 'Bağlı';
-    camLed.className = 'led led--green';
-  } catch (e) {
-    console.error(e);
-    camStatus.textContent = 'Kamera erişimi reddedildi';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    camStatus.textContent = 'Tarayıcı kamerayı desteklemiyor';
     camLed.className = 'led led--red';
-    showToast('Kamera açılamadı', 'Tarayıcı izinlerini kontrol edin', 'err');
+    showCamError('Bu tarayıcı webcam erişimini desteklemiyor. Chrome veya Edge kullanın.');
+    return;
   }
+  // Sadece localhost / https üzerinde çalışır
+  const secure = window.isSecureContext || ['localhost', '127.0.0.1'].includes(location.hostname);
+  if (!secure) {
+    camStatus.textContent = 'Güvenli olmayan adres';
+    camLed.className = 'led led--red';
+    showCamError(`Webcam yalnızca <b>http://localhost/...</b> veya HTTPS adreslerde çalışır.<br>Şu anki adres: <b>${escapeHtmlSafe(location.host)}</b><br>Lütfen tarayıcı adres çubuğunu <b>localhost</b> olarak değiştirin.`);
+    return;
+  }
+
+  const constraints = [
+    { video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false },
+    { video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false },
+    { video: true, audio: false },
+  ];
+
+  for (let i = 0; i < constraints.length; i++) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia(constraints[i]);
+      video.srcObject = stream;
+      await video.play();
+      document.getElementById('camResolution').textContent = `${video.videoWidth || '?'}×${video.videoHeight || '?'}`;
+      camStatus.textContent = 'Bağlı';
+      camLed.className = 'led led--green';
+      hideCamError();
+      return;
+    } catch (e) {
+      console.warn('Webcam attempt', i, e.name, e.message);
+      if (i === constraints.length - 1) {
+        camStatus.textContent = 'Erişim engellendi';
+        camLed.className = 'led led--red';
+        let msg = 'Kamera açılamadı.';
+        if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') {
+          msg = '<b>Tarayıcı kamera iznini reddetti.</b><br>Chrome: adres çubuğunda kilit ikonuna tıklayın → Kamera → <b>İzin ver</b>. Sayfayı yenileyin.';
+        } else if (e.name === 'NotFoundError' || e.name === 'DevicesNotFoundError') {
+          msg = '<b>Kamera bulunamadı.</b><br>Bilgisayara bir webcam takılı mı? Aygıt Yöneticisi → Kameralar bölümünden kontrol edin.';
+        } else if (e.name === 'NotReadableError' || e.name === 'TrackStartError') {
+          msg = '<b>Kamera başka bir uygulama tarafından kullanılıyor.</b><br>Skype/Zoom/Teams/Kamera uygulamasını kapatın ve yenileyin.';
+        } else {
+          msg = `<b>Hata:</b> ${e.name || ''}<br>${e.message || ''}`;
+        }
+        showCamError(msg);
+      }
+    }
+  }
+}
+
+function escapeHtmlSafe(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function showCamError(html) {
+  let el = document.getElementById('camErrorBox');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'camErrorBox';
+    el.className = 'cam-error';
+    el.innerHTML = `
+      <div class="cam-error__icon"><i class="fa-solid fa-video-slash"></i></div>
+      <div class="cam-error__title">Kamera Açılamadı</div>
+      <div class="cam-error__body"></div>
+      <button class="btn btn--primary" id="camRetryBtn"><i class="fa-solid fa-rotate-right"></i> Tekrar Dene</button>
+    `;
+    document.querySelector('.cam-wrap').appendChild(el);
+    document.getElementById('camRetryBtn').addEventListener('click', () => {
+      hideCamError();
+      startWebcam();
+    });
+  }
+  el.querySelector('.cam-error__body').innerHTML = html;
+  el.style.display = 'flex';
+}
+function hideCamError() {
+  const el = document.getElementById('camErrorBox');
+  if (el) el.style.display = 'none';
 }
 startWebcam();
 

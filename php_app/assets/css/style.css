@@ -308,6 +308,27 @@ body::after {
 }
 .cam-tip i { color: var(--accent); margin-right: 8px; }
 
+/* Cam error overlay */
+.cam-error {
+  position: absolute; inset: 0;
+  background: rgba(8,12,17,0.92);
+  backdrop-filter: blur(6px);
+  display: none;
+  flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 30px; gap: 14px;
+  z-index: 5;
+}
+.cam-error__icon {
+  width: 80px; height: 80px; border-radius: 50%;
+  background: rgba(255,74,74,0.15); color: var(--danger);
+  display: grid; place-items: center; font-size: 36px;
+  box-shadow: 0 0 40px var(--danger-glow);
+  margin-bottom: 6px;
+}
+.cam-error__title { font-size: 22px; font-weight: 800; color: #fff; }
+.cam-error__body { font-size: 14px; color: var(--ink-1); max-width: 520px; line-height: 1.6; }
+.cam-error__body b { color: var(--accent); }
+
 .cam-panel__foot {
   padding: 12px 16px;
   display: flex; gap: 10px; justify-content: flex-end;

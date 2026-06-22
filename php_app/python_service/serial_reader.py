@@ -1,17 +1,7 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
 """
-EVO SMART — Seri Port Kart Okuyucu Servisi
-============================================
-Bu servis seri porttan (ASCII) gelen kart UID'lerini okur ve
-yapılandırılmış PHP sunucusunun /api/serial_push.php endpoint'ine POST eder.
-
-Kullanım:
-    python serial_reader.py
-
-İlk çalıştırmada config.ini oluşturulur. Düzenleyip yeniden çalıştırın.
-
-Gereksinimler:
-    pip install -r requirements.txt
+EVO SMART - Seri Port Kart Okuyucu Servisi
 """
 
 import sys
@@ -22,6 +12,12 @@ import os
 import re
 from urllib import request as urlrequest
 from urllib import error as urlerror
+
+# Windows CMD UTF-8 cikti
+try:
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+except Exception:
+    pass
 
 try:
     import serial
@@ -52,22 +48,35 @@ debounce_ms = 1500
 
 def load_or_create_cfg():
     if not os.path.exists(CFG_PATH):
-        with open(CFG_PATH, 'w', encoding='utf-8') as f:
+        # BOM'suz utf-8 olarak yaz
+        with open(CFG_PATH, 'w', encoding='utf-8', newline='') as f:
             f.write(DEFAULT_CFG)
-        print(f"[*] {CFG_PATH} oluşturuldu. Lütfen düzenleyip tekrar çalıştırın.")
+        print(f"[*] {CFG_PATH} olusturuldu. Lutfen duzenleyip tekrar calistirin.")
         list_available_ports()
         sys.exit(0)
     cp = configparser.ConfigParser()
-    cp.read(CFG_PATH, encoding='utf-8')
+    # utf-8-sig: BOM varsa otomatik atar
+    try:
+        cp.read(CFG_PATH, encoding='utf-8-sig')
+    except configparser.MissingSectionHeaderError:
+        # Bazen BOM disinda baska gorunmez karakterler de olabilir; dosyayi temizle
+        with open(CFG_PATH, 'rb') as f:
+            raw = f.read()
+        # BOM ve baska gorunmez karakterleri sil
+        cleaned = raw.lstrip(b'\xef\xbb\xbf').lstrip(b'\xff\xfe').lstrip(b'\xfe\xff')
+        with open(CFG_PATH, 'wb') as f:
+            f.write(cleaned)
+        cp = configparser.ConfigParser()
+        cp.read(CFG_PATH, encoding='utf-8')
     return cp
 
 def list_available_ports():
     print("\n[*] Mevcut seri portlar:")
     ports = list(list_ports.comports())
     if not ports:
-        print("    (port bulunamadı)")
+        print("    (port bulunamadi)")
     for p in ports:
-        print(f"    {p.device}  —  {p.description}")
+        print(f"    {p.device}  -  {p.description}")
     print()
 
 def push_card(server_url: str, card: str) -> bool:
@@ -81,7 +90,7 @@ def push_card(server_url: str, card: str) -> bool:
             print(f"[OK] {card}  ->  {body}")
             return True
     except urlerror.URLError as e:
-        print(f"[ERR] Sunucuya ulaşılamadı: {e}")
+        print(f"[ERR] Sunucuya ulasilamadi: {e}")
         return False
     except Exception as e:
         print(f"[ERR] {e}")
@@ -98,7 +107,7 @@ def main():
     debounce_ms = cfg.getint('reader', 'debounce_ms', fallback=1500)
 
     print("=" * 60)
-    print(" EVO SMART — Seri Port Kart Okuyucu Servisi")
+    print(" EVO SMART - Seri Port Kart Okuyucu Servisi")
     print("=" * 60)
     print(f"  Sunucu : {server_url}")
     print(f"  Port   : {port} @ {baud} baud")
@@ -108,7 +117,7 @@ def main():
         ser = None
         try:
             ser = serial.Serial(port, baud, timeout=timeout)
-            print(f"[*] {port} açıldı. Kart bekleniyor... (CTRL+C ile çıkış)")
+            print(f"[*] {port} acildi. Kart bekleniyor... (CTRL+C ile cikis)")
             last_card = ""
             last_time = 0
             buf = b""
@@ -116,13 +125,11 @@ def main():
                 chunk = ser.read(64)
                 if chunk:
                     buf += chunk
-                # Kart genelde CR/LF veya tek seferlik gelir
                 if b"\n" in buf or b"\r" in buf or (chunk == b"" and buf):
                     parts = re.split(rb"[\r\n\t ]+", buf)
                     buf = b""
                     for p in parts:
                         if not p: continue
-                        # ASCII alphanumeric çıkar
                         try:
                             txt = p.decode('ascii', errors='ignore')
                         except: continue
@@ -137,10 +144,10 @@ def main():
                             push_card(server_url, txt)
                 time.sleep(0.02)
         except KeyboardInterrupt:
-            print("\n[*] Çıkılıyor.")
+            print("\n[*] Cikiliyor.")
             break
         except serial.SerialException as e:
-            print(f"[ERR] Seri port hatası: {e}")
+            print(f"[ERR] Seri port hatasi: {e}")
             print("[*] 3 saniye sonra tekrar deneniyor...")
             time.sleep(3)
         finally:

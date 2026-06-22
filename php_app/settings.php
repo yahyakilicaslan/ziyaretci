@@ -76,7 +76,7 @@
       <div class="form-field">
         <label>Yeni Şifre (değiştirmek için)</label>
         <input type="password" class="input" id="new_admin_password" placeholder="Boş bırakılırsa değişmez">
-        <span class="hint">Düzenleme/silme/ayar kayıt işlemlerinde sorulur</span>
+        <span class="hint">Varsayılan şifre: <b style="color:var(--accent)">1234</b> — düzenleme/silme/ayar kayıt işlemlerinde sorulur</span>
       </div>
     </div>
   </div>

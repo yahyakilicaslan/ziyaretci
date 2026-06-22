@@ -2,6 +2,7 @@
 REM ================================================================
 REM  EVO SMART - Start Serial Card Reader Service
 REM ================================================================
+chcp 65001 >nul 2>&1
 title EVO SMART - Card Reader Service
 color 0A
 cd /d "%~dp0"
