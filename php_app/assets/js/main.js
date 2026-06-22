@@ -57,18 +57,32 @@ const camStatus = document.getElementById('camStatus');
 const camLed = document.getElementById('camLed');
 
 async function startWebcam() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    camStatus.textContent = 'Tarayıcı kamerayı desteklemiyor';
+  // Önce güvenlik bağlamını kontrol et
+  const host = location.hostname;
+  const isLocalhost = ['localhost', '127.0.0.1', '::1'].includes(host) || host.endsWith('.localhost');
+  const isSecure = window.isSecureContext || isLocalhost;
+  const hasAPI = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
+  if (!hasAPI || !isSecure) {
+    camStatus.textContent = 'Güvensiz adres';
     camLed.className = 'led led--red';
-    showCamError('Bu tarayıcı webcam erişimini desteklemiyor. Chrome veya Edge kullanın.');
-    return;
-  }
-  // Sadece localhost / https üzerinde çalışır
-  const secure = window.isSecureContext || ['localhost', '127.0.0.1'].includes(location.hostname);
-  if (!secure) {
-    camStatus.textContent = 'Güvenli olmayan adres';
-    camLed.className = 'led led--red';
-    showCamError(`Webcam yalnızca <b>http://localhost/...</b> veya HTTPS adreslerde çalışır.<br>Şu anki adres: <b>${escapeHtmlSafe(location.host)}</b><br>Lütfen tarayıcı adres çubuğunu <b>localhost</b> olarak değiştirin.`);
+    const currentUrl = location.href;
+    const fixedUrl = location.protocol + '//localhost' + location.pathname + location.search;
+    showCamError(`
+      <div style="text-align:left;">
+        <p style="font-size:15px;margin:0 0 14px;"><b>Tarayıcı kameraya yalnızca <code style="background:rgba(255,176,32,0.15);color:var(--accent);padding:2px 8px;border-radius:6px">localhost</code> veya <code style="background:rgba(255,176,32,0.15);color:var(--accent);padding:2px 8px;border-radius:6px">HTTPS</code> üzerinden izin verir.</b></p>
+        <p style="margin:0 0 10px;">Şu anki adres: <code style="color:var(--danger)">${escapeHtmlSafe(currentUrl)}</code></p>
+        <p style="margin:0 0 14px;"><b style="color:var(--ok)">ÇÖZÜM 1 (Tavsiye edilen):</b><br>
+        Adres çubuğuna şunu yazıp Enter'a basın:<br>
+        <a href="${escapeHtmlSafe(fixedUrl)}" style="color:var(--accent-2);font-weight:700;font-size:16px;">${escapeHtmlSafe(fixedUrl)}</a></p>
+        <p style="margin:0 0 6px;"><b style="color:var(--accent)">ÇÖZÜM 2 (Ağdan açıyorsanız - Chrome/Edge):</b></p>
+        <ol style="margin:0 0 8px 18px; padding:0; font-size:13px; line-height:1.7;">
+          <li>Adres çubuğuna yazın: <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> <span style="opacity:.7">(Edge için: edge://flags/...)</span></li>
+          <li>Açılan alana yazın: <code>${escapeHtmlSafe(location.origin)}</code></li>
+          <li>"Enabled" yapın → Tarayıcıyı yeniden başlatın</li>
+        </ol>
+      </div>
+    `);
     return;
   }
 
@@ -95,11 +109,11 @@ async function startWebcam() {
         camLed.className = 'led led--red';
         let msg = 'Kamera açılamadı.';
         if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') {
-          msg = '<b>Tarayıcı kamera iznini reddetti.</b><br>Chrome: adres çubuğunda kilit ikonuna tıklayın → Kamera → <b>İzin ver</b>. Sayfayı yenileyin.';
+          msg = '<b>Tarayıcı kamera iznini reddetti.</b><br><br>Chrome: adres çubuğunun başındaki <b>🔒 kilit</b> ikonuna tıklayın → <b>Site ayarları</b> → <b>Kamera: İzin ver</b> → sayfayı yenileyin (F5).';
         } else if (e.name === 'NotFoundError' || e.name === 'DevicesNotFoundError') {
-          msg = '<b>Kamera bulunamadı.</b><br>Bilgisayara bir webcam takılı mı? Aygıt Yöneticisi → Kameralar bölümünden kontrol edin.';
+          msg = '<b>Kamera bulunamadı.</b><br>Bilgisayara webcam takılı mı? Aygıt Yöneticisi → Kameralar bölümünden kontrol edin.';
         } else if (e.name === 'NotReadableError' || e.name === 'TrackStartError') {
-          msg = '<b>Kamera başka bir uygulama tarafından kullanılıyor.</b><br>Skype/Zoom/Teams/Kamera uygulamasını kapatın ve yenileyin.';
+          msg = '<b>Kamera başka bir uygulama tarafından kullanılıyor.</b><br>Skype/Zoom/Teams/Kamera uygulamasını kapatıp yenileyin.';
         } else {
           msg = `<b>Hata:</b> ${e.name || ''}<br>${e.message || ''}`;
         }

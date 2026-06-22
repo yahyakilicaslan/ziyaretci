@@ -9,8 +9,11 @@
 <!-- Şifre Modalı -->
 <div class="modal" id="pwdModal" aria-hidden="true">
   <div class="modal__card">
-    <div class="modal__title"><i class="fa-solid fa-lock"></i> Yönetici Şifresi</div>
-    <p style="margin: 0 0 14px; color: var(--ink-2); font-size: 14px;">Bu işlem için yönetici şifresi gerekli.</p>
+    <div class="modal__title">
+      <i class="fa-solid fa-lock"></i> Yönetici Şifresi
+      <button type="button" class="modal__close" onclick="window.__closePwd && window.__closePwd(null)" title="Kapat (ESC)"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <p style="margin: 0 0 14px; color: var(--ink-2); font-size: 14px;">Bu işlem için yönetici şifresi gerekli. <b style="color:var(--accent)">Varsayılan: 1234</b></p>
     <input type="password" id="pwdInput" placeholder="••••••••" class="input" autocomplete="off">
     <div id="pwdError" style="color: var(--danger); font-size: 13px; margin-top: 8px; display: none;"></div>
     <div class="modal__actions">

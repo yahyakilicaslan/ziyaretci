@@ -20,7 +20,10 @@
 <!-- Edit modal (search içinden de açılabilir) -->
 <div class="modal" id="editModal">
   <div class="modal__card" style="width: min(720px, 95vw); max-height: 88vh; overflow-y: auto;">
-    <div class="modal__title"><i class="fa-solid fa-pen-to-square"></i> <span id="editTitle">Müşteri Düzenle</span></div>
+    <div class="modal__title">
+      <i class="fa-solid fa-pen-to-square"></i> <span id="editTitle">Müşteri Düzenle</span>
+      <button type="button" class="modal__close" onclick="document.getElementById('editModal').classList.remove('is-open')" title="Kapat (ESC)"><i class="fa-solid fa-xmark"></i></button>
+    </div>
     <div class="form-grid" id="editForm"></div>
     <div class="modal__actions">
       <button class="btn btn--ghost" id="editCancel">İptal</button>

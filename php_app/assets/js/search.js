@@ -50,18 +50,13 @@ async function doSearch() {
 }
 
 window.editMusteri = async (id) => {
-  const fr = await fetch(API + 'search.php?q=' + id);
-  const fj = await fr.json();
-  let row = (fj.results || []).find(r => Number(r.id) === Number(id));
-  if (!row) {
-    // q ile id eşleşemeyebilir; tüm tabloda dolaşmak çok pahalı.
-    // Bunun yerine search.php'yi id'ye göre bulamadığımızdan, kullanıcının arattığı sonucun objesini parametre olarak alalım
-    // Pratik çözüm: ilk arama sonuçlarından id bul (zaten görünüyor)
-    const cards = document.querySelectorAll('.result-card');
-    showToast('Uyarı', 'Kayıt yenilemek için tekrar arayın', 'err');
-    return;
-  }
-  openEdit(row);
+  try {
+    const r = await fetch(API + 'records_get.php?table=' + TABLE + '&id=' + id);
+    const j = await r.json();
+    if (j.error) { showToast('Hata', j.error, 'err'); return; }
+    if (j.columns) CURRENT_COLS = j.columns;
+    openEdit(j.row);
+  } catch (e) { showToast('Bağlantı hatası', String(e), 'err'); }
 };
 
 function openEdit(row) {

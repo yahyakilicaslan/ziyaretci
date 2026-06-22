@@ -170,7 +170,10 @@ $footer_text = get_setting('footer_text', 'EDIM Evo Smart Geçiş Kontrol Sistem
 <!-- Manuel kart girişi -->
 <div class="modal" id="manualModal" data-testid="manual-modal" aria-hidden="true">
   <div class="modal__card">
-    <div class="modal__title"><i class="fa-solid fa-keyboard"></i> Manuel Kart Girişi</div>
+    <div class="modal__title">
+      <i class="fa-solid fa-keyboard"></i> Manuel Kart Girişi
+      <button type="button" class="modal__close" data-close-modal="manualModal" title="Kapat (ESC)"><i class="fa-solid fa-xmark"></i></button>
+    </div>
     <input type="text" id="manualCardInput" placeholder="Örn: FACFF7E4" class="input mono" autocomplete="off">
     <div class="modal__actions">
       <button class="btn btn--ghost" data-close-modal="manualModal">İptal</button>

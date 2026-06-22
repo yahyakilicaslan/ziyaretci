@@ -77,6 +77,7 @@ function closePwdModal(value) {
   pwdModal.classList.remove('is-open');
   if (pwdResolver) { pwdResolver(value); pwdResolver = null; }
 }
+window.__closePwd = closePwdModal;
 document.getElementById('pwdCancel').addEventListener('click', () => closePwdModal(null));
 document.getElementById('pwdOk').addEventListener('click', async () => {
   const v = pwdInput.value.trim();

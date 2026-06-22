@@ -97,24 +97,13 @@ window.gotoPage = (p) => { CURRENT_PAGE = p; loadTable(); };
 // ---- Edit / New ----
 document.getElementById('newBtn').addEventListener('click', () => openEdit(null));
 window.editRow = async (id) => {
-  // Mevcut satırı getirmek için listeyi sorgula
-  const url = new URL(API + 'records_list.php', location.href);
-  url.searchParams.set('table', CURRENT_TABLE);
-  url.searchParams.set('per_page', 1);
-  url.searchParams.set('q', '');
-  // basit yol: tüm sayfayı tekrar çek değil; row'u dom'dan bulamayız, bu yüzden ayrı endpoint olmadığı için id ile küçük list
-  // Onun yerine doğrudan sorgu: q ile id eşleştirme zor, fakat tüm tabloda id arama yapalım — yine de records_list q metin
-  // En pratik: tekrar tüm sayfayı çekmiş durumdayız. JS scope'unda yok. O yüzden custom fetch:
-  const fr = await fetch(API + 'records_list.php?table=' + encodeURIComponent(CURRENT_TABLE) + '&per_page=200&page=1');
-  const fj = await fr.json();
-  // id bul
-  const row = (fj.rows || []).find(r => Number(r.id) === Number(id));
-  if (!row) {
-    // farklı sayfada olabilir; basit çare: tüm sayfaları gezmek yerine kullanıcıyı uyaralım
-    showToast('Uyarı', 'Kayıt bu sayfada bulunamadı, lütfen arama ile bulun', 'err');
-    return;
-  }
-  openEdit(row);
+  try {
+    const r = await fetch(API + 'records_get.php?table=' + encodeURIComponent(CURRENT_TABLE) + '&id=' + id);
+    const j = await r.json();
+    if (j.error) { showToast('Hata', j.error, 'err'); return; }
+    if (j.columns) CURRENT_COLS = j.columns;
+    openEdit(j.row);
+  } catch (e) { showToast('Bağlantı hatası', String(e), 'err'); }
 };
 
 function openEdit(row) {

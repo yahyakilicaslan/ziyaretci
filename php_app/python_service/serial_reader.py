@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-EVO SMART - Seri Port Kart Okuyucu Servisi
-"""
+"""EVO SMART - Seri Port Kart Okuyucu Servisi"""
 
 import sys
 import time
@@ -13,7 +11,6 @@ import re
 from urllib import request as urlrequest
 from urllib import error as urlerror
 
-# Windows CMD UTF-8 cikti
 try:
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 except Exception:
@@ -23,63 +20,83 @@ try:
     import serial
     from serial.tools import list_ports
 except ImportError:
-    print("HATA: pyserial yüklü değil. Çalıştırın:  pip install pyserial requests")
+    print("HATA: pyserial yuklu degil. Calistirin:  pip install pyserial")
+    input("Devam etmek icin Enter'a basin...")
     sys.exit(1)
 
 CFG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.ini")
 
-DEFAULT_CFG = """[server]
-; PHP uygulamasının URL'i (XAMPP'inizin adresi)
-url = http://localhost/gecis_kontrol
+DEFAULT_CFG = (
+    "[server]\r\n"
+    "; PHP uygulamasinin URL'i (XAMPP adresiniz)\r\n"
+    "url = http://localhost/gecis_kontrol\r\n"
+    "\r\n"
+    "[serial]\r\n"
+    "; Windows: COM1, COM3 ... | Linux/Mac: /dev/ttyUSB0\r\n"
+    "port = COM3\r\n"
+    "baud = 9600\r\n"
+    "timeout = 1\r\n"
+    "\r\n"
+    "[reader]\r\n"
+    "; Kart UID icin min/max karakter sayisi\r\n"
+    "min_len = 4\r\n"
+    "max_len = 32\r\n"
+    "; Ayni kart icin debounce (ms)\r\n"
+    "debounce_ms = 1500\r\n"
+)
 
-[serial]
-; Windows: COM3, COM4 ... | Linux/Mac: /dev/ttyUSB0
-port = COM3
-baud = 9600
-timeout = 1
 
-[reader]
-; Kart UID için minimum/maksimum karakter sayısı
-min_len = 4
-max_len = 32
-; Aynı kart için en az kaç ms ara olmalı (debounce)
-debounce_ms = 1500
-"""
+def write_default_config():
+    # binary mode, BOM yok, CRLF
+    with open(CFG_PATH, 'wb') as f:
+        f.write(DEFAULT_CFG.encode('utf-8'))
+
 
 def load_or_create_cfg():
     if not os.path.exists(CFG_PATH):
-        # BOM'suz utf-8 olarak yaz
-        with open(CFG_PATH, 'w', encoding='utf-8', newline='') as f:
-            f.write(DEFAULT_CFG)
-        print(f"[*] {CFG_PATH} olusturuldu. Lutfen duzenleyip tekrar calistirin.")
-        list_available_ports()
-        sys.exit(0)
+        write_default_config()
+        print(f"[*] {CFG_PATH} olusturuldu (varsayilan: COM3, 9600 baud).")
     cp = configparser.ConfigParser()
-    # utf-8-sig: BOM varsa otomatik atar
     try:
+        # utf-8-sig BOM tolere eder
         cp.read(CFG_PATH, encoding='utf-8-sig')
-    except configparser.MissingSectionHeaderError:
-        # Bazen BOM disinda baska gorunmez karakterler de olabilir; dosyayi temizle
-        with open(CFG_PATH, 'rb') as f:
-            raw = f.read()
-        # BOM ve baska gorunmez karakterleri sil
-        cleaned = raw.lstrip(b'\xef\xbb\xbf').lstrip(b'\xff\xfe').lstrip(b'\xfe\xff')
-        with open(CFG_PATH, 'wb') as f:
-            f.write(cleaned)
+        # sections yoksa = bozuk dosya
+        if not cp.sections() or 'serial' not in cp.sections():
+            raise configparser.Error('Bozuk config')
+        return cp
+    except (configparser.Error, UnicodeDecodeError, FileNotFoundError) as e:
+        print(f"[!] config.ini bozuk veya eksik ({e}) - sifirlaniyor.")
+        write_default_config()
         cp = configparser.ConfigParser()
-        cp.read(CFG_PATH, encoding='utf-8')
-    return cp
+        cp.read(CFG_PATH, encoding='utf-8-sig')
+        return cp
+
 
 def list_available_ports():
     print("\n[*] Mevcut seri portlar:")
-    ports = list(list_ports.comports())
+    try:
+        ports = list(list_ports.comports())
+    except Exception as e:
+        print(f"    (Port taranamadi: {e})")
+        return []
+    out = []
     if not ports:
-        print("    (port bulunamadi)")
+        print("    (Port bulunamadi - kart okuyucu USB takili mi?)")
     for p in ports:
-        print(f"    {p.device}  -  {p.description}")
+        try:
+            print(f"    {p.device}  -  {p.description}")
+            out.append(p.device)
+        except Exception:
+            try:
+                print(f"    {p.device}")
+                out.append(p.device)
+            except Exception as e:
+                print(f"    (port bilgisi alinamadi: {e})")
     print()
+    return out
 
-def push_card(server_url: str, card: str) -> bool:
+
+def push_card(server_url, card):
     url = server_url.rstrip('/') + '/api/serial_push.php'
     data = json.dumps({"card": card}).encode('utf-8')
     req = urlrequest.Request(url, data=data, method='POST',
@@ -96,10 +113,11 @@ def push_card(server_url: str, card: str) -> bool:
         print(f"[ERR] {e}")
         return False
 
+
 def main():
     cfg = load_or_create_cfg()
     server_url = cfg.get('server', 'url', fallback='http://localhost/gecis_kontrol')
-    port = cfg.get('serial', 'port', fallback='COM3')
+    port = cfg.get('serial', 'port', fallback='COM3').strip()
     baud = cfg.getint('serial', 'baud', fallback=9600)
     timeout = cfg.getfloat('serial', 'timeout', fallback=1.0)
     min_len = cfg.getint('reader', 'min_len', fallback=4)
@@ -110,8 +128,14 @@ def main():
     print(" EVO SMART - Seri Port Kart Okuyucu Servisi")
     print("=" * 60)
     print(f"  Sunucu : {server_url}")
-    print(f"  Port   : {port} @ {baud} baud")
-    list_available_ports()
+    print(f"  Port   : {port}")
+    print(f"  Baud   : {baud}")
+    available = list_available_ports()
+
+    if available and port not in available:
+        print(f"[!] UYARI: config.ini'deki port ({port}) sistemde bulunmuyor.")
+        print(f"    Mevcut portlar: {', '.join(available)}")
+        print(f"    Lutfen start.bat ile portu yeniden secin.\n")
 
     while True:
         ser = None
@@ -122,17 +146,23 @@ def main():
             last_time = 0
             buf = b""
             while True:
-                chunk = ser.read(64)
+                try:
+                    chunk = ser.read(64)
+                except Exception as e:
+                    print(f"[ERR] Okuma hatasi: {e}")
+                    break
                 if chunk:
                     buf += chunk
                 if b"\n" in buf or b"\r" in buf or (chunk == b"" and buf):
                     parts = re.split(rb"[\r\n\t ]+", buf)
                     buf = b""
                     for p in parts:
-                        if not p: continue
+                        if not p:
+                            continue
                         try:
                             txt = p.decode('ascii', errors='ignore')
-                        except: continue
+                        except Exception:
+                            continue
                         txt = re.sub(r'[^A-Za-z0-9]', '', txt).upper()
                         if min_len <= len(txt) <= max_len:
                             now_ms = int(time.time() * 1000)
@@ -150,10 +180,20 @@ def main():
             print(f"[ERR] Seri port hatasi: {e}")
             print("[*] 3 saniye sonra tekrar deneniyor...")
             time.sleep(3)
+        except Exception as e:
+            print(f"[ERR] Beklenmeyen hata: {e}")
+            time.sleep(3)
         finally:
             if ser:
-                try: ser.close()
-                except: pass
+                try:
+                    ser.close()
+                except Exception:
+                    pass
+
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:
+        print(f"\n[!] Servis durdu: {e}")
+        input("Devam etmek icin Enter'a basin...")
